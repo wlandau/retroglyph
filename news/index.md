@@ -2,6 +2,8 @@
 
 ## retroglyph 0.0.9
 
+CRAN release: 2026-10-14
+
 - `retro_color_rgb()` and `retro_color_rgba()` now parse each color with
   [`grDevices::col2rgb()`](https://rdrr.io/r/grDevices/col2rgb.html) and
   re-format it with
