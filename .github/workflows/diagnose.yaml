@@ -42,7 +42,52 @@ jobs:
           Rscript -e 'sessionInfo()'
           Rscript -e 'print(extSoftVersion()); print(La_library())'
 
+      - name: Font setup
+        run: |
+          sudo apt-get install -y gdb > /dev/null
+          fc-list | wc -l
+          fc-match sans
+          ls -la ~/.cache/fontconfig /var/cache/fontconfig 2>&1 | head -20
+          Rscript -e 'print(magick::magick_fonts()[1:5, ])' || true
+
+      - name: Isolate image_draw
+        timeout-minutes: 15
+        run: |
+          cat > /tmp/draw.R <<'EOF'
+          img <- magick::image_read(system.file("simulation.png", package = "retroglyph"))
+          small <- magick::image_blank(50, 50, "white")
+          time <- function(label, expr) {
+            t <- system.time(force(expr))
+            cat(sprintf("%-32s elapsed %8.2f  cpu %8.2f\n", label, t[["elapsed"]], t[["user.self"]] + t[["sys.self"]]))
+          }
+          time("png() + text, no magick", { grDevices::png(tempfile()); plot.new(); text(0.5, 0.5, "x"); grDevices::dev.off() })
+          time("image_draw small, no text", { magick::image_draw(small); grDevices::dev.off() })
+          time("image_draw small, no text #2", { magick::image_draw(small); grDevices::dev.off() })
+          time("image_draw small + text", { magick::image_draw(small); text(10, 10, "x"); grDevices::dev.off() })
+          time("image_draw full + text", { magick::image_draw(img); text(10, 10, "x"); grDevices::dev.off() })
+          time("image_draw full + text #2", { magick::image_draw(img); text(10, 10, "x"); grDevices::dev.off() })
+          EOF
+          probe() {
+            label=$1; shift
+            echo "=== $label"
+            env "$@" Rscript /tmp/draw.R &
+            pid=$!
+            for i in $(seq 1 180); do
+              kill -0 $pid 2>/dev/null || { wait $pid; echo "exit $?"; return; }
+              sleep 1
+            done
+            echo "--- still running after 180 s; stacks:"
+            child=$(pgrep -P $pid -f R || echo $pid)
+            for p in $pid $child; do sudo gdb -p $p -batch -ex "thread apply all bt 25" 2>/dev/null | grep -E "^#|^Thread" | head -60; done
+            ps -o pid,stat,etime,time,cmd --ppid $pid -p $pid
+            kill -9 $pid; wait $pid 2>/dev/null
+          }
+          probe "default"
+          fc-cache -f
+          probe "after fc-cache -f"
+
       - name: Benchmark image operations
+        timeout-minutes: 10
         run: |
           library(retroglyph)
           image <- system.file("simulation.png", package = "retroglyph")
@@ -68,6 +113,8 @@ jobs:
         shell: Rscript {0}
 
       - name: Time each test file
+        timeout-minutes: 20
+        if: always()
         run: |
           library(testthat)
           library(retroglyph)
@@ -84,6 +131,8 @@ jobs:
         shell: Rscript {0}
 
       - name: Slowest tests
+        if: always()
+        timeout-minutes: 15
         run: |
           library(testthat)
           library(retroglyph)
