@@ -14,9 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      MAGICK_THREAD_LIMIT: 1
-      OMP_NUM_THREADS: 1
-      OMP_THREAD_LIMIT: 1
 
     steps:
       - uses: actions/checkout@v6

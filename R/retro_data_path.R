@@ -910,7 +910,7 @@ retro_path_color_width <- function(pixel_matrix, color) {
     binary_image,
     "Thinning",
     "Skeleton",
-    iterations = -1
+    iterations = 50 # A heuristic. Should be at least twice the true width.
   )
   skeleton_raster <- as.matrix(
     magick::image_raster(skeleton_image, tidy = FALSE)
