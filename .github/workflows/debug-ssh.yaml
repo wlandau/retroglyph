@@ -68,9 +68,28 @@ jobs:
           chmod +x debug/session.sh
 
       - name: Open SSH session
+        id: tmate
         uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
-        timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
         with:
           # Only the SSH keys on the GitHub account that started the run can
           # connect. Nobody else who sees the log can get in.
           limit-access-to-actor: true
+          # Return right away with the address as a step output, so the next
+          # step can put it on the run's summary page.
+          detached: true
+
+      - name: Show SSH command
+        run: |
+          echo "SSH: ${{ steps.tmate.outputs.ssh-command }}"
+          {
+            echo "### Connect"
+            echo '```'
+            echo "${{ steps.tmate.outputs.ssh-command }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the session open
+        timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
+        run: |
+          # Ends when debug/session.sh done creates the continue file.
+          until [ -f "$GITHUB_WORKSPACE/continue" ]; do sleep 10; done

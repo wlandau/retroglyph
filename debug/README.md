@@ -19,17 +19,15 @@ To use `ubuntu-24.04` or a different time limit, change the
 `'ubuntu-latest'` and `'90'` defaults in `.github/workflows/debug-ssh.yaml`
 and push.
 
-Setup takes about 2 minutes. Then open the run's "Open SSH session" step
-in the browser, or run `gh run view --log` once it prints. It shows a line
-like:
+Setup takes about 2 minutes. Then get the ssh command with:
 
-```
-SSH: ssh AbCdEf123@nyc1.tmate.io
+```sh
+gh run view --branch debug-ssh --web   # shown on the run's summary page
 ```
 
-Paste that into a terminal. Only the SSH keys on the GitHub account that
-started the run are accepted, so the address in the log is not enough for
-anyone else to get in.
+It looks like `ssh AbCdEf123@nyc1.tmate.io`. Only the SSH keys on the
+GitHub account that started the run are accepted, so the address is not
+enough for anyone else to get in.
 
 ## Inside the session
 
