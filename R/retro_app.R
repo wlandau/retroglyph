@@ -87,7 +87,8 @@ retro_app_ui <- function(theme, authentication_ui) {
         "chat",
         height = "100%",
         greeting = retro_app_greeting(),
-        enable_cancel = TRUE
+        enable_cancel = TRUE,
+        show_history = FALSE
       ),
       style = "height: 100%;"
     ),
