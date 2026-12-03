@@ -113,7 +113,9 @@ retro_svg_width_inches <- function(input) {
     }
   }
   box <- suppressWarnings(
-    as.numeric(strsplit(trimws(attribute("viewBox")), "[\\s,]+", perl = TRUE)[[1L]])
+    as.numeric(strsplit(trimws(attribute("viewBox")), "[\\s,]+", perl = TRUE)[[
+      1L
+    ]])
   )
   if (length(box) == 4L && !anyNA(box) && box[3L] > 0) {
     return(box[3L] / 96)
