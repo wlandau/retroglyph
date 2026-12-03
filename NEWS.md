@@ -1,6 +1,6 @@
 # retroglyph development version
 
-
+* SVG uploads are now rasterized with `librsvg` through the `rsvg` package (`magick::image_read_svg()`) rather than through `ImageMagick`'s own SVG delegate. The Debian and Ubuntu builds of `ImageMagick` are not linked against `librsvg`, so on those systems SVG input used a lower-quality fallback renderer and `magick` warned about it. Rasterization still runs at 300 dots per inch.
 
 # retroglyph 0.0.10
 
