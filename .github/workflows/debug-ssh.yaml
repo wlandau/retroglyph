@@ -1,11 +1,14 @@
 # Open an SSH session (tmate) into a GitHub Actions runner with retroglyph
 # and its dependencies already installed, to debug the Linux slowdown by hand.
 #
-# Start it:  gh workflow run debug-ssh.yaml --ref debug-ssh
-#   or the Actions tab -> debug-ssh.yaml -> Run workflow.
+# Start it by pushing to the debug-ssh branch (ubuntu-latest, 90 minutes).
+# To change those, edit the 'ubuntu-latest' and '90' defaults below and push.
 # The ssh command appears in the "Open SSH session" step log, and again
 # every 30 seconds until you connect. See debug/README.md.
 on:
+  push:
+    branches: [debug-ssh]
+  # Only usable once this file is also on the default branch.
   workflow_dispatch:
     inputs:
       os:
@@ -21,9 +24,14 @@ name: debug-ssh.yaml
 
 permissions: read-all
 
+# A new push replaces the open session instead of starting a second runner.
+concurrency:
+  group: debug-ssh
+  cancel-in-progress: true
+
 jobs:
   debug:
-    runs-on: ${{ inputs.os }}
+    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
     timeout-minutes: 330
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +69,7 @@ jobs:
 
       - name: Open SSH session
         uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
-        timeout-minutes: ${{ fromJSON(inputs.minutes) }}
+        timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
         with:
           # Only the SSH keys on the GitHub account that started the run can
           # connect. Nobody else who sees the log can get in.

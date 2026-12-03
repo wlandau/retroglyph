@@ -6,11 +6,18 @@ and its dependencies exactly as `check.yaml` does, then opens a
 
 ## Start a session
 
+Every push to the `debug-ssh` branch opens a session on `ubuntu-latest` for
+up to 90 minutes. A new push cancels the open session and starts a fresh one.
+
 ```sh
-gh workflow run debug-ssh.yaml --ref debug-ssh                # ubuntu-latest, 90 min
-gh workflow run debug-ssh.yaml --ref debug-ssh -f os=ubuntu-24.04 -f minutes=60
-gh run watch                                                  # follow it
+git push origin debug-ssh                       # or, with nothing to change:
+git commit --allow-empty -m "new session" && git push origin debug-ssh
+gh run watch                                    # follow it
 ```
+
+To use `ubuntu-24.04` or a different time limit, change the
+`'ubuntu-latest'` and `'90'` defaults in `.github/workflows/debug-ssh.yaml`
+and push.
 
 Setup takes about 2 minutes. Then open the run's "Open SSH session" step
 in the browser, or run `gh run view --log` once it prints. It shows a line
