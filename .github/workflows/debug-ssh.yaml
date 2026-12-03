@@ -1,0 +1,68 @@
+# Open an SSH session (tmate) into a GitHub Actions runner with retroglyph
+# and its dependencies already installed, to debug the Linux slowdown by hand.
+#
+# Start it:  gh workflow run debug-ssh.yaml --ref debug-ssh
+#   or the Actions tab -> debug-ssh.yaml -> Run workflow.
+# The ssh command appears in the "Open SSH session" step log, and again
+# every 30 seconds until you connect. See debug/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Runner image
+        type: choice
+        options: [ubuntu-latest, ubuntu-24.04]
+        default: ubuntu-latest
+      minutes:
+        description: Minutes to keep the session open (max 300)
+        default: "90"
+
+name: debug-ssh.yaml
+
+permissions: read-all
+
+jobs:
+  debug:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 330
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MAGICK_THREAD_LIMIT: 1
+      OMP_NUM_THREADS: 1
+      OMP_THREAD_LIMIT: 1
+      NOT_CRAN: true
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck, any::profvis, local::.
+          needs: check
+
+      - name: Install debugging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdb strace htop linux-tools-common > /dev/null || true
+          # Make R and the environment from this job available in the shell.
+          {
+            echo "export R_LIBS_USER='$R_LIBS_USER'"
+            echo "export MAGICK_THREAD_LIMIT=1 OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 NOT_CRAN=true"
+            echo "cd '$GITHUB_WORKSPACE'"
+            echo "echo; echo 'retroglyph debug session. Helpers: debug/session.sh help'; echo"
+          } >> ~/.bashrc
+          chmod +x debug/session.sh
+
+      - name: Open SSH session
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
+        timeout-minutes: ${{ fromJSON(inputs.minutes) }}
+        with:
+          # Only the SSH keys on the GitHub account that started the run can
+          # connect. Nobody else who sees the log can get in.
+          limit-access-to-actor: true
