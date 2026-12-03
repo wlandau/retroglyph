@@ -1,5 +1,42 @@
 # Changelog
 
+## retroglyph 0.0.10
+
+- Breaking change: the event indicator column of the reconstructed
+  survival data (`retro_agent_class$data()` and the `data.csv` download
+  in
+  [`retro_app()`](https://wlandau.github.io/retroglyph/reference/retro_app.md))
+  is now called `event` instead of `status`. It is still `1` for an
+  event and `0` for censoring. The new name says what the column means
+  and matches the patient-level data in `retrogroup`. Code that reads
+  `$status` or fits `Surv(time, status)` on the reconstructed data
+  should use `event` instead.
+- A full risk table is no longer required
+  ([\#2](https://github.com/wlandau/retroglyph/issues/2)). `retroglyph`
+  now asks only for at least one number at risk per data series, read
+  off the figure or supplied by the user, mixing the two freely. The
+  numbers at risk are `(count, series, time)` readings and no shape is
+  special-cased, so each series’ total number of patients, a starting
+  and ending sample size, or differing time points across series are all
+  ordinary input. This needed no change to the reconstruction itself,
+  only to the prompting and documentation that had described a risk
+  table as mandatory.
+- `retro_agent_class$compare()` and `$export()` accept
+  `data = "censoring"`, and
+  [`retro_app()`](https://wlandau.github.io/retroglyph/reference/retro_app.md)
+  offers it as a third choice alongside the reconstructed survival data
+  and the recaptured pixel trace
+  ([\#3](https://github.com/wlandau/retroglyph/issues/3)). It refits the
+  same Kaplan-Meier curves as `data = "survival"` but draws them one
+  pixel wide with a vertical tick mark at every reconstructed censoring
+  time. The tick is scaled to about 2% of the image height, never under
+  5 pixels, so it stays visible on figures of any size: a fixed pixel
+  length that reads well on a small figure disappears on a large one.
+  The thinning is what makes the ticks checkable: a tick no taller than
+  the line it crosses disappears inside a line dilated to the source
+  figure’s own line width, so the existing view cannot show whether the
+  reconstructed censoring times agree with the ones in the source image.
+
 ## retroglyph 0.0.9
 
 CRAN release: 2026-10-14
