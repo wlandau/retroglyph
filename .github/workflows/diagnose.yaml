@@ -2,8 +2,6 @@
 # (ImageMagick 7) than on ubuntu-24.04 (ImageMagick 6). Delete when done.
 on:
   workflow_dispatch:
-  push:
-    branches: [diagnose]
 
 name: diagnose.yaml
 
