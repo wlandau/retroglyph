@@ -67,29 +67,41 @@ jobs:
           } >> ~/.bashrc
           chmod +x debug/session.sh
 
-      - name: Open SSH session
-        id: tmate
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
-        with:
-          # Only the SSH keys on the GitHub account that started the run can
-          # connect. Nobody else who sees the log can get in.
-          limit-access-to-actor: true
-          # Return right away with the address as a step output, so the next
-          # step can put it on the run's summary page.
-          detached: true
-
-      - name: Show SSH command
+      - name: Start tmate
+        timeout-minutes: 5
         run: |
-          echo "SSH: ${{ steps.tmate.outputs.ssh-command }}"
+          set -x
+          # Same static tmate build the mxschmitt/action-tmate action uses.
+          url=https://github.com/tmate-io/tmate/releases/download/2.4.0/tmate-2.4.0-static-linux-amd64.tar.xz
+          mkdir -p /tmp/tmate
+          timeout 60 curl -fsSL "$url" | tar xJ -C /tmp/tmate --strip-components=1
+          /tmp/tmate/tmate -V
+          # tmate needs a client key of its own.
+          mkdir -p ~/.ssh
+          [ -f ~/.ssh/id_rsa ] || ssh-keygen -q -t rsa -N "" -f ~/.ssh/id_rsa
+          # Only the public SSH keys on the GitHub account that started the
+          # run may connect, so the address alone lets nobody else in.
+          timeout 30 curl -fsSL "https://github.com/${{ github.actor }}.keys" > ~/.ssh/authorized_keys
+          test -s ~/.ssh/authorized_keys
+          /tmp/tmate/tmate -S /tmp/tmate.sock -a ~/.ssh/authorized_keys new-session -d
+          timeout 60 /tmp/tmate/tmate -S /tmp/tmate.sock wait tmate-ready
+          set +x
+          ssh_command=$(/tmp/tmate/tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}')
+          echo "::notice title=SSH::$ssh_command"
+          echo "SSH: $ssh_command"
           {
             echo "### Connect"
             echo '```'
-            echo "${{ steps.tmate.outputs.ssh-command }}"
+            echo "$ssh_command"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the session open
         timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
         run: |
-          # Ends when debug/session.sh done creates the continue file.
-          until [ -f "$GITHUB_WORKSPACE/continue" ]; do sleep 10; done
+          # Ends when you run debug/session.sh done, or when the tmate session
+          # closes (exit every shell in it).
+          while [ ! -f "$GITHUB_WORKSPACE/continue" ] &&
+            /tmp/tmate/tmate -S /tmp/tmate.sock has-session 2>/dev/null; do
+            sleep 10
+          done
