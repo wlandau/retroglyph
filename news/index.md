@@ -1,5 +1,26 @@
 # Changelog
 
+## retroglyph 0.0.11
+
+- Fix a severe slowdown with `ImageMagick` 7 (for example on Ubuntu
+  26.04), where reconstructing a single figure could take hours instead
+  of seconds. The line-width measurement in the distill and data tools
+  thins each line to a skeleton with
+  [`magick::image_morphology()`](https://docs.ropensci.org/magick/reference/morphology.html),
+  and asked for `iterations = -1`, meaning “until nothing changes”.
+  `ImageMagick` 6 stops as soon as the image stops changing, but
+  `ImageMagick` 7 runs far more passes after that. The thinning now runs
+  a fixed 50 passes, which is far more than a line needs to reach its
+  skeleton, so results are unchanged.
+- SVG uploads are now rasterized with `librsvg` through the `rsvg`
+  package
+  ([`magick::image_read_svg()`](https://docs.ropensci.org/magick/reference/editing.html))
+  rather than through `ImageMagick`’s own SVG delegate. The Debian and
+  Ubuntu builds of `ImageMagick` are not linked against `librsvg`, so on
+  those systems SVG input used a lower-quality fallback renderer and
+  `magick` warned about it. Rasterization still runs at 300 dots per
+  inch.
+
 ## retroglyph 0.0.10
 
 - Breaking change: the event indicator column of the reconstructed
