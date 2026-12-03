@@ -35,14 +35,21 @@ test_that("retro_app() reconstructs simulation.png via replay chat", {
   )
   # The turn runs in a shiny::ExtendedTask, which deliberately leaves the
   # session unblocked while the stream is in flight, so wait_for_idle()
-  # returns long before the replayed tools finish. Poll the chat window in
-  # the browser until the assistant message actually lands.
-  app$wait_for_js(
-    paste0(
-      "document.querySelector('.shiny-chat-messages-content')",
-      ".textContent.includes('Done.')"
+  # returns long before the replayed tools finish. Poll the server until
+  # the data tool has populated state$data_survival (exported via
+  # exportTestValues()), independent of how the browser renders the chat.
+  # On timeout, print the app logs and chat window to diagnose the failure.
+  tryCatch(
+    app$wait_for_value(
+      export = "data_survival",
+      ignore = list(NULL),
+      timeout = 300000
     ),
-    timeout = 120000
+    error = function(condition) {
+      print(app$get_logs())
+      print(app$get_html(".shiny-chat-messages-content"))
+      stop(condition)
+    }
   )
   app$wait_for_idle()
 

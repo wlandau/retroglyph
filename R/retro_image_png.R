@@ -59,7 +59,7 @@ retro_image_png <- function(input, output, density = 300) {
 #' @keywords internal
 #' @noRd
 #' @description Read an image into `magick`. SVG files go through
-#'   `librsvg` (via [magick::image_read_svg()]) rather than through
+#'   `librsvg` (via [rsvg::rsvg_raw()]) rather than through
 #'   `ImageMagick`'s own SVG delegate. Many `ImageMagick` builds, including
 #'   the Debian and Ubuntu packages, are not linked against `librsvg`, and
 #'   their fallback renderer is lower quality and makes `magick` warn.
@@ -81,11 +81,8 @@ retro_image_read <- function(input, density = 300) {
     return(magick::image_read(input, density = density))
   }
   inches <- retro_svg_width_inches(input)
-  if (is.na(inches)) {
-    return(magick::image_read_svg(input))
-  }
-  width <- max(1L, round(inches * density))
-  magick::image_read_svg(input, width = width)
+  width <- if (is.na(inches)) NULL else max(1L, round(inches * density))
+  magick::image_read(rsvg::rsvg_raw(input, width = width))
 }
 
 retro_svg_width_inches <- function(input) {

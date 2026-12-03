@@ -322,6 +322,11 @@ retro_app_server <- function(chat, authentication_server) {
       )
     })
 
+    # Exposes the reconstructed data to shinytest2 (only active when
+    # shiny.testmode is TRUE) so tests can wait on the real result
+    # rather than on rendered chat text.
+    shiny::exportTestValues(data_survival = state$data_survival)
+
     controller <- ellmer::stream_controller()
 
     # ExtendedTask unblocks this session while the stream is in flight, so

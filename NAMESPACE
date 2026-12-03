@@ -52,6 +52,7 @@ importFrom(promises,
   promise,
   then
 )
+importFrom(rsvg,rsvg_raw)
 importFrom(tesseract,
   ocr_data,
   tesseract

@@ -16,6 +16,7 @@
 #' @importFrom promises promise then
 #' @importFrom R6 R6Class
 #' @importFrom R.utils withTimeout
+#' @importFrom rsvg rsvg_raw
 #' @importFrom tesseract ocr_data tesseract
 #' @importFrom tools file_ext
 #' @importFrom utils globalVariables write.csv
