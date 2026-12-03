@@ -50,7 +50,7 @@ retro_tool_quantize <- function(state) {
           display = list(
             title = "Quantized image",
             html = as.character(
-              htmltools::tags$img(
+              shiny::tags$img(
                 src = base64enc::dataURI(
                   file = shiny::isolate(state$image_quantized),
                   mime = "image/png"

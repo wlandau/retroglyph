@@ -236,7 +236,7 @@ retro_app_preload_shinychat <- function() {
 retro_app_greeting_style <- function() {
   shiny::tags$head(
     shiny::tags$style(
-      htmltools::HTML(
+      shiny::HTML(
         ".shiny-chat-greeting {margin-block: 0 !important; padding: 0 !important;}"
       )
     )

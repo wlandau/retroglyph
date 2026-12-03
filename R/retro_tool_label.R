@@ -68,7 +68,7 @@ retro_tool_label <- function(state) {
           display = list(
             title = "Labeled image",
             html = as.character(
-              htmltools::tags$img(
+              shiny::tags$img(
                 src = base64enc::dataURI(
                   file = shiny::isolate(state$image_label),
                   mime = "image/png"

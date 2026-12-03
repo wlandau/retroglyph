@@ -31,7 +31,6 @@ Imports:
   diffviewer,
   dplyr,
   ellmer (>= 0.4.1),
-  htmltools,
   htmlwidgets,
   igraph,
   IPDfromKM,

@@ -84,7 +84,7 @@ retro_tool_distill <- function(state) {
           display = list(
             title = "Distilled image",
             html = as.character(
-              htmltools::tags$img(
+              shiny::tags$img(
                 src = base64enc::dataURI(
                   file = shiny::isolate(state$image_clean),
                   mime = "image/png"

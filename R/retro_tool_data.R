@@ -115,7 +115,7 @@ retro_tool_data <- function(state) {
           display = list(
             title = "Re-plotted reconstructed survival data",
             html = as.character(
-              htmltools::tags$img(
+              shiny::tags$img(
                 src = base64enc::dataURI(
                   file = image_survival,
                   mime = "image/png"
