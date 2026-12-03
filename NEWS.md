@@ -1,3 +1,7 @@
+# retroglyph development version
+
+
+
 # retroglyph 0.0.10
 
 * Breaking change: the event indicator column of the reconstructed survival data (`retro_agent_class$data()` and the `data.csv` download in `retro_app()`) is now called `event` instead of `status`. It is still `1` for an event and `0` for censoring. The new name says what the column means and matches the patient-level data in `retrogroup`. Code that reads `$status` or fits `Surv(time, status)` on the reconstructed data should use `event` instead.
