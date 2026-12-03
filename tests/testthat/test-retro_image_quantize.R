@@ -58,3 +58,16 @@ test_that("retro_image_quantize() validates arguments", {
     "n_colors must be a single positive integer"
   )
 })
+
+test_that("retro_image_quantize() keeps the colors of simulation.png", {
+  input <- system.file("simulation.png", package = "retroglyph")
+  output <- tempfile(fileext = ".png")
+  on.exit(unlink(output))
+  retro_image_quantize(input, output)
+  rgb <- magick::image_read(output) |>
+    magick::image_raster(tidy = FALSE) |>
+    as.vector() |>
+    grDevices::col2rgb()
+  chroma <- apply(rgb, 2L, max) - apply(rgb, 2L, min)
+  expect_gt(sum(chroma > 100L), 1000L)
+})

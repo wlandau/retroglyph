@@ -2,7 +2,8 @@
 #' @keywords internal
 #' @noRd
 #' @description Reduce the number of distinct colors in an image to at most
-#'   `n_colors` using `magick::image_quantize()` with dithering disabled.
+#'   `n_colors` using `magick::image_quantize()` with dithering disabled,
+#'   working in the `sRGB` colorspace.
 #'   The output is a faithful rendering of the input with fewer, flatter
 #'   colors, which makes it easier for the model to read colors by eye than
 #'   the full-color original.
@@ -13,6 +14,14 @@
 #'   removes the channel but as a side effect of forcing the colorspace;
 #'   naming the intent keeps every quantization in the package using one
 #'   mechanism.
+#'
+#'   Quantization runs in `sRGB`, the colorspace the pixel values are
+#'   stored in, rather than in `magick`'s default linear `"rgb"`. The
+#'   default converts every pixel to linear light and back around the
+#'   color reduction, and on some `ImageMagick` builds (6.9.13.25 on
+#'   RHEL 9) the default turned a colored image almost entirely gray,
+#'   and the round trip is the suspected cause. Working directly in
+#'   `sRGB` skips it and also spreads the palette more evenly to the eye.
 #' @return `NULL` (invisibly). Called for its side effect of writing
 #'   an image file.
 #' @param input Character scalar, path to the source image file.
@@ -43,7 +52,11 @@ retro_image_quantize <- function(input, output, n_colors = 256L) {
   )
   quantized <- magick::image_read(input) |>
     retro_color_opaque() |>
-    magick::image_quantize(max = as.integer(n_colors), dither = FALSE)
+    magick::image_quantize(
+      max = as.integer(n_colors),
+      colorspace = "srgb",
+      dither = FALSE
+    )
   magick::image_write(quantized, path = output)
   invisible(NULL)
 }
