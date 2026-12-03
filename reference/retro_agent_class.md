@@ -243,7 +243,7 @@ or no series reported a total.
 ### `retro_agent$data()`
 
 Access the reconstructed survival data. This is an interpreted survival
-reconstruction: individual patient time-to-event and censoring status,
+reconstruction: individual patient time-to-event and event indicator,
 inferred from the digitized, scaled curve data produced internally by
 the data tool together with the risk table counts via the Guyot et al.
 (2012) algorithm (see \[retro_data_survival()\]).
@@ -254,7 +254,7 @@ the data tool together with the risk table counts via the Guyot et al.
 
 #### Returns
 
-A tibble with columns \`series\`, \`time\`, and \`status\` (from
+A tibble with columns \`series\`, \`time\`, and \`event\` (from
 \`state\$data_survival\`, the return value of
 \[retro_data_survival()\]), or \`NULL\` if the data tool has not run
 yet.

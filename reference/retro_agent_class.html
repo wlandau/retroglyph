@@ -266,7 +266,7 @@ their Kaplan-Meier figure.</p></dd>
 <h3 id="retro-agent-data-"><code>retro_agent$data()</code><a class="anchor" aria-label="anchor" href="#retro-agent-data-"></a></h3>
 <p>Access the reconstructed survival data. This is an
   interpreted survival reconstruction: individual patient
-  time-to-event and censoring status, inferred from the digitized,
+  time-to-event and event indicator, inferred from the digitized,
   scaled curve data produced internally by the data tool together
   with the risk table counts via the Guyot et al. (2012) algorithm (see
   [retro_data_survival()]).</p><div class="section">
@@ -274,7 +274,7 @@ their Kaplan-Meier figure.</p></dd>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">retro_agent</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
-<p>A tibble with columns `series`, `time`, and `status`
+<p>A tibble with columns `series`, `time`, and `event`
   (from `state$data_survival`, the return value of
   [retro_data_survival()]), or `NULL` if the data tool has not run
   yet.</p>
