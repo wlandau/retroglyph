@@ -86,49 +86,42 @@ jobs:
           fc-cache -f
           probe "after fc-cache -f"
 
-      - name: Benchmark image operations
-        timeout-minutes: 10
+      - name: Profile replay tool by tool
+        timeout-minutes: 30
         run: |
+          cat > /tmp/profile.R <<'EOF'
           library(retroglyph)
+          tool <- commandArgs(trailingOnly = TRUE)[1]
           image <- system.file("simulation.png", package = "retroglyph")
-          img <- magick::image_read(image)
-          print(magick::image_info(img))
-          time <- function(label, expr) {
-            t <- system.time(force(expr))
-            cat(sprintf("%-28s elapsed %8.2f  cpu %8.2f\n", label, t[["elapsed"]], t[["user.self"]] + t[["sys.self"]]))
-          }
-          time("image_read", magick::image_read(image))
-          time("image_raster", magick::image_raster(img))
-          time("image_quantize(8)", magick::image_quantize(img, max = 8, dither = FALSE))
-          time("image_morphology(open)", magick::image_morphology(img, "Open", "Disk:2"))
-          time("image_write png", magick::image_write(img, tempfile(fileext = ".png")))
-          time("image_draw", { d <- magick::image_draw(img); grDevices::dev.off() })
-          time("tesseract ocr_data", tesseract::ocr_data(image))
-          time("svd 500", svd(matrix(rnorm(250000), 500)))
-          time("full replay", {
-            agent <- retro_agent(retro_chat_replay_simulation())
-            agent$register(image)
-            agent$chat$chat("go")
-          })
-        shell: Rscript {0}
-
-      - name: Time each test file
-        timeout-minutes: 20
-        if: always()
-        run: |
-          library(testthat)
-          library(retroglyph)
-          Sys.setenv(NOT_CRAN = "true")
-          files <- list.files("tests/testthat", "^test-.*\\.R$", full.names = TRUE)
-          files <- setdiff(files, "tests/testthat/test-retro_app.R")
-          times <- vapply(files, function(file) {
-            system.time(
-              test_file(file, reporter = "silent", package = "retroglyph", load_package = "installed")
-            )[["elapsed"]]
-          }, numeric(1))
-          print(sort(round(times, 1), decreasing = TRUE))
-          cat("total:", sum(times), "\n")
-        shell: Rscript {0}
+          state <- new.env(parent = emptyenv())
+          agent <- retro_agent(retro_chat_mock(), state = state)
+          agent$register(image)
+          tools <- agent$chat$get_tools()
+          script <- retroglyph:::retro_chat_replay_simulation_script
+          args <- list(quantize = list(), label = list(), distill = script$distill, data = script$data)
+          order <- c("quantize", "label", "distill", "data")
+          # Run earlier tools unprofiled to set up state for this one.
+          for (name in order[seq_len(match(tool, order) - 1L)]) do.call(tools[[name]], args[[name]])
+          out <- file.path(Sys.getenv("RUNNER_TEMP"), paste0("prof-", tool, ".out"))
+          Rprof(out, interval = 0.05, line.profiling = TRUE)
+          t <- system.time(do.call(tools[[tool]], args[[tool]]))
+          Rprof(NULL)
+          cat(sprintf("TOOL %-9s elapsed %8.2f\n", tool, t[["elapsed"]]))
+          EOF
+          cat > /tmp/summarize.R <<'EOF'
+          out <- commandArgs(trailingOnly = TRUE)[1]
+          p <- summaryRprof(out, lines = "both")
+          print(utils::head(p$by.total, 30))
+          print(utils::head(p$by.self, 20))
+          EOF
+          for tool in quantize label distill data; do
+            echo "=== $tool"
+            timeout -s INT 240 Rscript /tmp/profile.R $tool
+            echo "exit $?"
+            f="$RUNNER_TEMP/prof-$tool.out"
+            [ -s "$f" ] && Rscript /tmp/summarize.R "$f" || echo "no profile"
+          done
+        shell: bash
 
       - name: Slowest tests
         if: always()
