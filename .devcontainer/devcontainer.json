@@ -1,0 +1,20 @@
+{
+  "name": "retroglyph on ubuntu-26.04 (CI runner stack)",
+  "build": { "dockerfile": "Dockerfile" },
+  // gdb needs ptrace to attach to a stalled R process.
+  "capAdd": ["SYS_PTRACE"],
+  "securityOpt": ["seccomp=unconfined"],
+  "hostRequirements": { "cpus": 2 },
+  "remoteEnv": {
+    "MAGICK_THREAD_LIMIT": "1",
+    "OMP_NUM_THREADS": "1",
+    "OMP_THREAD_LIMIT": "1"
+  },
+  // Installs the package's R dependencies and the package itself.
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["REditorSupport.r"]
+    }
+  }
+}
