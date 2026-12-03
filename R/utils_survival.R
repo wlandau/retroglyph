@@ -12,7 +12,7 @@
 #'   * `lower`, `upper` — Numeric, the confidence interval at `confidence`.
 #'   * `p_value` — Numeric, the Wald test p-value.
 #'   One row per series other than `reference`.
-#' @param data A tibble with columns `series` (character), `time`, `status`,
+#' @param data A tibble with columns `series` (character), `time`, `event`,
 #'   e.g. `state$data_survival` (the return value of [retro_data_survival()]).
 #' @param reference Character scalar, the series to treat as the reference
 #'   (denominator) level. Must be one of `unique(data$series)`. In a clinical
@@ -23,16 +23,16 @@
 #'   data <- tibble::tibble(
 #'     series = rep(c("Placebo", "Drug"), each = 5),
 #'     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-#'     status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+#'     event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
 #'   )
 #'   retroglyph:::retro_survival_hazard_ratios(data, reference = "Placebo")
 retro_survival_hazard_ratios <- function(data, reference, confidence = 0.95) {
   stopifnot(
-    "data must be a tibble with columns series, time, status" = inherits(
+    "data must be a tibble with columns series, time, event" = inherits(
       data,
       "tbl_df"
     ) &&
-      all(c("series", "time", "status") %in% names(data)),
+      all(c("series", "time", "event") %in% names(data)),
     "data$series must be a character vector" = is.character(data$series),
     "reference must be a single non-missing, non-empty string" = is.character(
       reference
@@ -59,7 +59,7 @@ retro_survival_hazard_ratios <- function(data, reference, confidence = 0.95) {
     data$series,
     levels = c(reference, setdiff(unique(data$series), reference))
   )
-  fit <- survival::coxph(survival::Surv(time, status) ~ series, data = data)
+  fit <- survival::coxph(survival::Surv(time, event) ~ series, data = data)
   # summary.coxph()'s conf.int columns are named for the requested
   # confidence level (e.g. "lower .90" vs "lower .95"), so lower/upper are
   # read by position (3rd/4th column) rather than by name.
@@ -101,7 +101,7 @@ retro_survival_hazard_ratios <- function(data, reference, confidence = 0.95) {
 #'     `confidence` around `time`, or `NA` where not estimable.
 #'   One row per series/probability combination, sorted chronologically
 #'   (increasing `time`) within each series.
-#' @param data A tibble with columns `series` (character), `time`, `status`,
+#' @param data A tibble with columns `series` (character), `time`, `event`,
 #'   e.g. `state$data_survival` (the return value of [retro_data_survival()]).
 #' @param probabilities Numeric vector, target survival probabilities
 #'   between 0 and 1 (the fraction of patients expected to still be alive
@@ -115,16 +115,16 @@ retro_survival_hazard_ratios <- function(data, reference, confidence = 0.95) {
 #'   data <- tibble::tibble(
 #'     series = rep(c("Placebo", "Drug"), each = 5),
 #'     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-#'     status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+#'     event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
 #'   )
 #'   retroglyph:::retro_survival_quantiles(data, probabilities = c(0.75, 0.5, 0.25))
 retro_survival_quantiles <- function(data, probabilities, confidence = 0.95) {
   stopifnot(
-    "data must be a tibble with columns series, time, status" = inherits(
+    "data must be a tibble with columns series, time, event" = inherits(
       data,
       "tbl_df"
     ) &&
-      all(c("series", "time", "status") %in% names(data)),
+      all(c("series", "time", "event") %in% names(data)),
     "data$series must be a character vector" = is.character(data$series),
     "probabilities must be a non-empty numeric vector with values between 0 and 1" = is.numeric(
       probabilities
@@ -145,7 +145,7 @@ retro_survival_quantiles <- function(data, probabilities, confidence = 0.95) {
   rows <- lapply(series_levels, function(series_name) {
     subset <- data[data$series == series_name, , drop = FALSE]
     fit <- survival::survfit(
-      survival::Surv(time, status) ~ 1,
+      survival::Surv(time, event) ~ 1,
       data = subset,
       conf.int = confidence
     )
@@ -191,7 +191,7 @@ retro_survival_quantiles <- function(data, probabilities, confidence = 0.95) {
 #'   * `incidence_upper` — Numeric, `1 - survival_upper`.
 #'   One row per series/time combination, sorted chronologically
 #'   (increasing `time`) within each series.
-#' @param data A tibble with columns `series` (character), `time`, `status`,
+#' @param data A tibble with columns `series` (character), `time`, `event`,
 #'   e.g. `state$data_survival` (the return value of [retro_data_survival()]).
 #' @param quantiles Numeric vector, target time points (non-negative), e.g.
 #'   `c(6, 12, 24)` for the survival probabilities at 6, 12, and 24 months.
@@ -205,16 +205,16 @@ retro_survival_quantiles <- function(data, probabilities, confidence = 0.95) {
 #'   data <- tibble::tibble(
 #'     series = rep(c("Placebo", "Drug"), each = 5),
 #'     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-#'     status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+#'     event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
 #'   )
 #'   retroglyph:::retro_survival_probabilities(data, quantiles = c(2, 4, 6))
 retro_survival_probabilities <- function(data, quantiles, confidence = 0.95) {
   stopifnot(
-    "data must be a tibble with columns series, time, status" = inherits(
+    "data must be a tibble with columns series, time, event" = inherits(
       data,
       "tbl_df"
     ) &&
-      all(c("series", "time", "status") %in% names(data)),
+      all(c("series", "time", "event") %in% names(data)),
     "data$series must be a character vector" = is.character(data$series),
     "quantiles must be a non-empty numeric vector with non-negative values" = is.numeric(
       quantiles
@@ -235,7 +235,7 @@ retro_survival_probabilities <- function(data, quantiles, confidence = 0.95) {
   rows <- lapply(series_levels, function(series_name) {
     subset <- data[data$series == series_name, , drop = FALSE]
     fit <- survival::survfit(
-      survival::Surv(time, status) ~ 1,
+      survival::Surv(time, event) ~ 1,
       data = subset,
       conf.int = confidence
     )
@@ -271,8 +271,8 @@ retro_survival_probabilities <- function(data, quantiles, confidence = 0.95) {
 #'   * `patients` — Integer, the number of reconstructed patients in that
 #'     series (rows in `data` for that series).
 #'   * `events` — Integer, the number of reconstructed events
-#'     (`status == 1`) in that series.
-#' @param data A tibble with columns `series` (character), `time`, `status`,
+#'     (`event == 1`) in that series.
+#' @param data A tibble with columns `series` (character), `time`, `event`,
 #'   e.g. `state$data_survival` (the return value of [retro_data_survival()]).
 #' @param legend A tibble with column `series` (character), e.g.
 #'   `state$data_legend`. The counts have one row per `legend$series` value,
@@ -282,7 +282,7 @@ retro_survival_probabilities <- function(data, quantiles, confidence = 0.95) {
 #'   data <- tibble::tibble(
 #'     series = rep(c("Placebo", "Drug"), each = 5),
 #'     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-#'     status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+#'     event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
 #'   )
 #'   legend <- tibble::tibble(
 #'     series = c("Placebo", "Drug"),
@@ -292,11 +292,11 @@ retro_survival_probabilities <- function(data, quantiles, confidence = 0.95) {
 #'   retroglyph:::retro_survival_counts(data, legend)
 retro_survival_counts <- function(data, legend) {
   stopifnot(
-    "data must be a tibble with columns series, time, status" = inherits(
+    "data must be a tibble with columns series, time, event" = inherits(
       data,
       "tbl_df"
     ) &&
-      all(c("series", "time", "status") %in% names(data)),
+      all(c("series", "time", "event") %in% names(data)),
     "data$series must be a character vector" = is.character(data$series),
     "legend must be a tibble with column series" = inherits(
       legend,
@@ -313,7 +313,7 @@ retro_survival_counts <- function(data, legend) {
   ))
   events <- unname(vapply(
     series_names,
-    function(series_name) sum(data$series == series_name & data$status == 1L),
+    function(series_name) sum(data$series == series_name & data$event == 1L),
     integer(1L)
   ))
   tibble::tibble(

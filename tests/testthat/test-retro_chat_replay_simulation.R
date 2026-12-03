@@ -6,10 +6,10 @@ test_that("retro_chat_replay_simulation() reconstructs simulation.png", {
   agent$chat$chat("Reconstruct the data from the registered plot.")
   data <- agent$data()
   expect_s3_class(data, "data.frame")
-  expect_setequal(colnames(data), c("series", "time", "status"))
+  expect_setequal(colnames(data), c("series", "time", "event"))
   expect_setequal(unique(data$series), c("Treatment", "Placebo"))
   expect_true(all(data$time >= 0))
-  expect_true(all(data$status %in% c(0, 1)))
+  expect_true(all(data$event %in% c(0, 1)))
   expect_identical(
     agent$chat$chat("Reconstruct the data from the registered plot."),
     "Done."

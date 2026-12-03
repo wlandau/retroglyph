@@ -49,7 +49,7 @@ test_that("retro_do_data() returns every element it documents", {
     names(result$scaled),
     c("series", "x", "y", "max_y", "increasing")
   )
-  expect_equal(names(result$survival), c("series", "time", "status"))
+  expect_equal(names(result$survival), c("series", "time", "event"))
 })
 
 test_that("retro_do_data() requires a risk table", {

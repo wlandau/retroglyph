@@ -38,7 +38,7 @@
 #'     coordinates and normalized to a decreasing 0-1 survival curve;
 #'     `max_y`/`increasing` describe the original plot's scale/orientation,
 #'     not `y` itself.
-#'   * `survival` — Tibble with columns `series`, `time`, `status`.
+#'   * `survival` — Tibble with columns `series`, `time`, `event`.
 #' @param input Character scalar, path to the distilled image file (the
 #'   `clean` element of [retro_do_distill()]'s return value).
 #' @param data_label A tibble of labeled numbers from

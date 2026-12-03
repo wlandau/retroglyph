@@ -240,7 +240,7 @@ retro_tool_data <- function(state) {
 #'   state$data_survival <- tibble::tibble(
 #'     series = rep("Placebo", 6),
 #'     time = c(1, 2, 3, 4, 5, 6),
-#'     status = c(1, 0, 1, 0, 1, 0)
+#'     event = c(1, 0, 1, 0, 1, 0)
 #'   )
 #'   state$data_legend <- tibble::tibble(series = "Placebo", color = "#dc3030")
 #'   state$data_background <- "#ffffff"

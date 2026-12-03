@@ -502,7 +502,7 @@ test_that("retro_agent$data() accesses state$data_survival", {
   agent <- retro_agent(chat)
   agent$state$data_survival <- tibble::tibble(
     time = 1,
-    status = 1L,
+    event = 1L,
     series = "Placebo"
   )
   expect_equal(agent$data(), agent$state$data_survival)
@@ -518,7 +518,7 @@ survival_agent <- function() {
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Placebo", "Drug"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   agent
 }
@@ -535,7 +535,7 @@ test_that("retro_agent$hazard_ratios() computes hazard ratios via state$data_sur
   ref_data <- agent$state$data_survival
   ref_data$series <- factor(ref_data$series, levels = c("Placebo", "Drug"))
   fit <- survival::coxph(
-    survival::Surv(time, status) ~ series,
+    survival::Surv(time, event) ~ series,
     data = ref_data
   )
   reference <- summary(fit, conf.int = 0.95)
@@ -640,7 +640,7 @@ test_that("retro_agent$quantiles() respects a confidence argument", {
     agent$state$data_survival$series == "Placebo",
   ]
   fit <- survival::survfit(
-    survival::Surv(time, status) ~ 1,
+    survival::Surv(time, event) ~ 1,
     data = placebo,
     conf.int = 0.90
   )
@@ -655,7 +655,7 @@ test_that("retro_agent$quantiles() returns NA for a quantile not reached", {
   agent$state$data_survival <- tibble::tibble(
     series = "Placebo",
     time = c(10, 20, 30),
-    status = c(0, 0, 0)
+    event = c(0, 0, 0)
   )
   result <- agent$quantiles(c(0.5))
   expect_true(is.na(result$time))
@@ -699,7 +699,7 @@ test_that("retro_agent$probabilities() respects a confidence argument", {
     agent$state$data_survival$series == "Placebo",
   ]
   fit <- survival::survfit(
-    survival::Surv(time, status) ~ 1,
+    survival::Surv(time, event) ~ 1,
     data = placebo,
     conf.int = 0.90
   )
@@ -723,7 +723,7 @@ test_that("retro_agent$probabilities() extends flat past the last observed time"
   agent$state$data_survival <- tibble::tibble(
     series = "A",
     time = c(10, 20, 30),
-    status = c(1, 1, 0)
+    event = c(1, 1, 0)
   )
   result <- agent$probabilities(c(30, 100))
   expect_false(anyNA(result$survival))
@@ -841,7 +841,7 @@ reconstructed_agent <- function() {
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 4L),
     time = c(2, 4, 6, 8, 3, 5, 7, 9),
-    status = c(1, 0, 1, 0, 1, 0, 1, 0)
+    event = c(1, 0, 1, 0, 1, 0, 1, 0)
   )
   agent$state$data_risk <- tibble::tibble(
     series = c("Arm A", "Arm B"),
@@ -1052,7 +1052,7 @@ test_that("retro_agent$export() writes data.csv when survival data exists", {
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))
@@ -1062,7 +1062,7 @@ test_that("retro_agent$export() writes data.csv when survival data exists", {
   data <- utils::read.csv(data_file)
   expect_equal(data$series, rep(c("Arm A", "Arm B"), each = 5))
   expect_equal(data$time, c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10))
-  expect_equal(data$status, c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1))
+  expect_equal(data$event, c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1))
 })
 
 test_that("retro_agent$export() errors when there is no survival data", {
@@ -1081,7 +1081,7 @@ test_that("retro_agent$export() writes quantiles.csv and hazard_ratios.csv when 
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))
@@ -1108,7 +1108,7 @@ test_that("retro_agent$export() forwards probabilities, type, and confidence to 
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))
@@ -1133,7 +1133,7 @@ test_that("retro_agent$export() omits probabilities.csv when quantiles is not su
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))
@@ -1146,7 +1146,7 @@ test_that("retro_agent$export() writes probabilities.csv when quantiles is suppl
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))
@@ -1187,7 +1187,7 @@ test_that("retro_agent$export() writes counts.csv when survival data exists", {
   agent$state$data_survival <- tibble::tibble(
     series = rep(c("Arm A", "Arm B"), each = 5),
     time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-    status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+    event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
   )
   output <- tempfile()
   on.exit(unlink(output, recursive = TRUE))

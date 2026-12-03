@@ -10,7 +10,7 @@
 #' @return A tibble with columns:
 #'   * `series` — Character, treatment series name.
 #'   * `time` — Numeric, reconstructed event or censoring time.
-#'   * `status` — Integer, 1 = event, 0 = censored.
+#'   * `event` — Integer, 1 = event, 0 = censored.
 #'   One row per reconstructed patient, all series stacked.
 #' @param scaled A tibble from [retro_data_scale()] with columns `series`,
 #'   `x`, and `y`. Already normalized to a 0-1 survival scale: within each
@@ -83,7 +83,7 @@ retro_data_survival <- function(scaled, risk_table, events_table = NULL) {
   tibble::tibble(
     series = series_names[reconstructed[, "treat"]],
     time = reconstructed$time,
-    status = as.integer(reconstructed$status)
+    event = as.integer(reconstructed$status)
   )
 }
 

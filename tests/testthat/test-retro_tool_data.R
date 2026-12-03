@@ -178,7 +178,7 @@ test_that("retro_tool_data() reconstructs survival data from a risk table", {
   tool <- retro_tool_data(state)
   do.call(tool, retro_data_risk())
   expect_s3_class(state$data_survival, "tbl_df")
-  expect_equal(names(state$data_survival), c("series", "time", "status"))
+  expect_equal(names(state$data_survival), c("series", "time", "event"))
   expect_true(nrow(state$data_survival) > 0L)
 })
 

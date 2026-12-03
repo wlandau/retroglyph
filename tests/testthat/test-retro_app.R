@@ -91,13 +91,13 @@ test_that("retro_app() reconstructs simulation.png via replay chat", {
   app$get_download("download_data", filename = download_path)
   downloaded <- read.csv(download_path)
   expect_gt(nrow(downloaded), 0)
-  expect_setequal(names(downloaded), c("series", "time", "status"))
-  for (field in c("series", "time", "status")) {
+  expect_setequal(names(downloaded), c("series", "time", "event"))
+  for (field in c("series", "time", "event")) {
     expect_false(anyNA(downloaded[[field]]))
   }
   expect_setequal(unique(downloaded$series), c("Treatment", "Placebo"))
   expect_true(all(downloaded$time >= 0))
-  expect_true(all(downloaded$status %in% c(0, 1)))
+  expect_true(all(downloaded$event %in% c(0, 1)))
 })
 
 test_that("retro_app_server() generates a server function", {

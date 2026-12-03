@@ -2,7 +2,7 @@
 # series, "Placebo", whose already-digitized trace is the same flat-drop-flat
 # step shape as test-retro_image_layer_survival.R's layer_args() fixture (so
 # the calibration below paints the identical pixels), but supplied directly
-# as x/y vertices rather than as time/status individual patient data:
+# as x/y vertices rather than as time/event individual patient data:
 #   x: value 0 -> pixel 1, value 10 -> pixel 19 (slope 1.8, intercept 1)
 #   y: value 1 -> pixel 1, value 0 -> pixel 21 (slope -20, intercept 21)
 # Flat at 1 from x=0 to x=5, drops to 0.5 at x=5, flat at 0.5 from x=5 to

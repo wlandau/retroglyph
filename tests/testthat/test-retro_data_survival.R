@@ -49,15 +49,15 @@ test_that("retro_survival_series() reconstructs correct number of patients", {
 test_that("retro_data_survival() returns tibble with correct columns", {
   result <- retro_data_survival(mock_scaled, mock_risk_table)
   expect_s3_class(result, "tbl_df")
-  expect_named(result, c("series", "time", "status"))
+  expect_named(result, c("series", "time", "event"))
   expect_type(result$time, "double")
-  expect_type(result$status, "integer")
+  expect_type(result$event, "integer")
   expect_type(result$series, "character")
 })
 
-test_that("retro_data_survival() status is 0 or 1", {
+test_that("retro_data_survival() event is 0 or 1", {
   result <- retro_data_survival(mock_scaled, mock_risk_table)
-  expect_true(all(result$status %in% c(0L, 1L)))
+  expect_true(all(result$event %in% c(0L, 1L)))
 })
 
 test_that("retro_data_survival() output series match input", {

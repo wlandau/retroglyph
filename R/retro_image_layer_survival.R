@@ -34,7 +34,7 @@
 #'   `increasing` from `state$data_scaled`.
 #' @return `NULL` (invisibly). Called for its side effect of writing
 #'   an image file.
-#' @param data A tibble with columns `series` (character), `time`, `status` —
+#' @param data A tibble with columns `series` (character), `time`, `event` —
 #'   reconstructed individual patient data, e.g. `state$data_survival`
 #'   (the return value of [retro_data_survival()]).
 #' @param output Character scalar, path where the output PNG will be
@@ -65,7 +65,7 @@
 #'   data <- tibble::tibble(
 #'     series = rep("Placebo", 6),
 #'     time = c(1, 2, 3, 4, 5, 6),
-#'     status = c(1, 0, 1, 0, 1, 0)
+#'     event = c(1, 0, 1, 0, 1, 0)
 #'   )
 #'   x_axis <- tibble::tibble(
 #'     label = c("A", "B"), value = c(0, 10), x = c(5, 55)
@@ -108,11 +108,11 @@ retro_image_layer_survival <- function(
   censoring = FALSE
 ) {
   stopifnot(
-    "data must be a tibble with columns series, time, status" = inherits(
+    "data must be a tibble with columns series, time, event" = inherits(
       data,
       "tbl_df"
     ) &&
-      all(c("series", "time", "status") %in% names(data)),
+      all(c("series", "time", "event") %in% names(data)),
     "output must be a single string" = is.character(output) &&
       length(output) == 1L,
     "layers must be a character vector" = is.character(layers) &&
@@ -249,7 +249,7 @@ retro_image_layer_survival <- function(
 #'   axis-aligned pixel runs by [retro_layer_survival_draw()].
 #' @return A data frame with columns `x` (time) and `y` (value on the
 #'   plot's own scale), one row per vertex, in drawing order.
-#' @param ipd A tibble with columns `time`, `status` — this series' rows
+#' @param ipd A tibble with columns `time`, `event` — this series' rows
 #'   from `data` in [retro_image_layer_survival()].
 #' @param max_y Numeric scalar, the y-axis scale: `1` for a 0-1 proportion,
 #'   `100` for a 0-100 percentage.
@@ -259,11 +259,11 @@ retro_image_layer_survival <- function(
 #' @examples
 #'   ipd <- tibble::tibble(
 #'     time = c(1, 2, 3, 4, 5, 6),
-#'     status = c(1, 0, 1, 0, 1, 0)
+#'     event = c(1, 0, 1, 0, 1, 0)
 #'   )
 #'   retroglyph:::retro_layer_steps(ipd, max_y = 1, increasing = FALSE)
 retro_layer_steps <- function(ipd, max_y, increasing) {
-  fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = ipd)
+  fit <- survival::survfit(survival::Surv(time, event) ~ 1, data = ipd)
   jumps <- fit$n.event > 0
   jump_times <- fit$time[jumps]
   jump_surv <- fit$surv[jumps]
@@ -310,7 +310,7 @@ retro_layer_steps <- function(ipd, max_y, increasing) {
 #' @return A data frame with columns `x` (censoring time) and `y` (curve
 #'   value on the plot's own scale), one row per censoring time in
 #'   ascending order, and zero rows if no patient in `ipd` was censored.
-#' @param ipd A tibble with columns `time`, `status` — this series' rows
+#' @param ipd A tibble with columns `time`, `event` — this series' rows
 #'   from `data` in [retro_image_layer_survival()].
 #' @param max_y Numeric scalar, the y-axis scale: `1` for a 0-1 proportion,
 #'   `100` for a 0-100 percentage.
@@ -320,7 +320,7 @@ retro_layer_steps <- function(ipd, max_y, increasing) {
 #' @examples
 #'   ipd <- tibble::tibble(
 #'     time = c(1, 2, 3, 4, 5, 6),
-#'     status = c(1, 0, 1, 0, 1, 0)
+#'     event = c(1, 0, 1, 0, 1, 0)
 #'   )
 #'   retroglyph:::retro_layer_censoring_data(
 #'     ipd,
@@ -328,7 +328,7 @@ retro_layer_steps <- function(ipd, max_y, increasing) {
 #'     increasing = FALSE
 #'   )
 retro_layer_censoring_data <- function(ipd, max_y, increasing) {
-  fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = ipd)
+  fit <- survival::survfit(survival::Surv(time, event) ~ 1, data = ipd)
   censored <- fit$n.censor > 0
   # fit$surv is the post-jump value at each time, so at a censoring time it
   # is already the height of the flat run the tick sits on.
@@ -353,7 +353,7 @@ retro_layer_censoring_data <- function(ipd, max_y, increasing) {
 #' @return `pixel_matrix` with this series' curve painted in `color`.
 #' @param pixel_matrix Character matrix of hex colors, `height` by `width`,
 #'   the canvas painted so far.
-#' @param ipd A tibble with columns `time`, `status` — this series' rows
+#' @param ipd A tibble with columns `time`, `event` — this series' rows
 #'   from `data` in [retro_image_layer_survival()].
 #' @param color Character scalar, hex color to paint this series in.
 #' @param x_calibration,y_calibration Lists with numeric `slope` and
@@ -369,7 +369,7 @@ retro_layer_censoring_data <- function(ipd, max_y, increasing) {
 #'   incidence (rising over time) rather than survival (falling over
 #'   time).
 #' @examples
-#'   ipd <- tibble::tibble(time = c(5, 10), status = c(1, 0))
+#'   ipd <- tibble::tibble(time = c(5, 10), event = c(1, 0))
 #'   calibration <- list(slope = 1, intercept = 1)
 #'   retroglyph:::retro_layer_survival_draw(
 #'     pixel_matrix = matrix("#ffffff", nrow = 20L, ncol = 20L),
@@ -435,7 +435,7 @@ retro_layer_survival_draw <- function(
 #'   `color`.
 #' @param pixel_matrix Character matrix of hex colors, `height` by `width`,
 #'   the canvas painted so far — including this series' curve.
-#' @param ipd A tibble with columns `time`, `status` — this series' rows
+#' @param ipd A tibble with columns `time`, `event` — this series' rows
 #'   from `data` in [retro_image_layer_survival()].
 #' @param color Character scalar, hex color to paint this series' ticks in.
 #' @param x_calibration,y_calibration Lists with numeric `slope` and
@@ -448,7 +448,7 @@ retro_layer_survival_draw <- function(
 #'   incidence (rising over time) rather than survival (falling over
 #'   time).
 #' @examples
-#'   ipd <- tibble::tibble(time = c(5, 10), status = c(1, 0))
+#'   ipd <- tibble::tibble(time = c(5, 10), event = c(1, 0))
 #'   calibration <- list(slope = 1, intercept = 1)
 #'   retroglyph:::retro_layer_censoring_draw(
 #'     pixel_matrix = matrix("#ffffff", nrow = 20L, ncol = 20L),

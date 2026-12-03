@@ -1,7 +1,7 @@
 mock_data_survival <- tibble::tibble(
   series = rep(c("Placebo", "Drug"), each = 5),
   time = c(1, 2, 3, 4, 5, 2, 4, 6, 8, 10),
-  status = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
+  event = c(1, 1, 1, 0, 1, 1, 1, 0, 1, 1)
 )
 
 mock_data_legend <- tibble::tibble(
@@ -18,7 +18,7 @@ test_that("retro_survival_hazard_ratios() matches survival::coxph() directly", {
   ref_data <- mock_data_survival
   ref_data$series <- factor(ref_data$series, levels = c("Placebo", "Drug"))
   fit <- survival::coxph(
-    survival::Surv(time, status) ~ series,
+    survival::Surv(time, event) ~ series,
     data = ref_data
   )
   reference <- summary(fit, conf.int = 0.95)
@@ -128,7 +128,7 @@ test_that("retro_survival_quantiles() matches survival::quantile.survfit() for l
   )
   placebo <- mock_data_survival[mock_data_survival$series == "Placebo", ]
   fit <- survival::survfit(
-    survival::Surv(time, status) ~ 1,
+    survival::Surv(time, event) ~ 1,
     data = placebo,
     conf.int = 0.90
   )
@@ -146,7 +146,7 @@ test_that("retro_survival_quantiles() returns NA for a quantile not reached", {
   data <- tibble::tibble(
     series = "A",
     time = c(10, 20, 30),
-    status = c(0, 0, 0)
+    event = c(0, 0, 0)
   )
   result <- retro_survival_quantiles(data, probabilities = c(0.5))
   expect_true(is.na(result$time))
@@ -223,7 +223,7 @@ test_that("retro_survival_probabilities() matches survival::summary.survfit() fo
   )
   placebo <- mock_data_survival[mock_data_survival$series == "Placebo", ]
   fit <- survival::survfit(
-    survival::Surv(time, status) ~ 1,
+    survival::Surv(time, event) ~ 1,
     data = placebo,
     conf.int = 0.90
   )
@@ -247,7 +247,7 @@ test_that("retro_survival_probabilities() extends flat past the last observed ti
   data <- tibble::tibble(
     series = "A",
     time = c(10, 20, 30),
-    status = c(1, 1, 0)
+    event = c(1, 1, 0)
   )
   result <- retro_survival_probabilities(data, quantiles = c(30, 100))
   expect_false(anyNA(result$survival))
@@ -315,7 +315,7 @@ test_that("retro_survival_counts() handles a legend series with no rows in data"
   data <- tibble::tibble(
     series = c("Placebo", "Placebo", "Drug"),
     time = c(1, 2, 3),
-    status = c(1, 0, 1)
+    event = c(1, 0, 1)
   )
   legend <- tibble::tibble(
     series = c("Placebo", "Drug", "Empty"),
@@ -332,7 +332,7 @@ test_that("retro_survival_counts() handles a zero-row data tibble", {
   data <- tibble::tibble(
     series = character(0L),
     time = numeric(0L),
-    status = integer(0L)
+    event = integer(0L)
   )
   result <- retro_survival_counts(data, mock_data_legend)
   expect_equal(result$series, c("Placebo", "Drug", "total"))
@@ -343,11 +343,11 @@ test_that("retro_survival_counts() handles a zero-row data tibble", {
 test_that("retro_survival_counts() rejects invalid data", {
   expect_error(
     retro_survival_counts(list(), mock_data_legend),
-    "data must be a tibble with columns series, time, status"
+    "data must be a tibble with columns series, time, event"
   )
   expect_error(
     retro_survival_counts(
-      tibble::tibble(series = 1, time = 1, status = 1),
+      tibble::tibble(series = 1, time = 1, event = 1),
       mock_data_legend
     ),
     "data\\$series must be a character vector"

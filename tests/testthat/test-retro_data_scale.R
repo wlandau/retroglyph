@@ -356,7 +356,7 @@ test_that("retro_data_scale() output drives retro_data_survival(), preserving a 
   expect_true(all(diff(drop_rows$y) <= 0))
   survival <- retro_data_survival(scaled = scaled, risk_table = risk_table)
   expect_s3_class(survival, "tbl_df")
-  expect_true(all(c("series", "time", "status") %in% names(survival)))
+  expect_true(all(c("series", "time", "event") %in% names(survival)))
   expect_equal(nrow(survival), 100L)
   expect_true(all(survival$time >= 0))
 })

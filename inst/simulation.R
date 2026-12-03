@@ -47,14 +47,14 @@ treat_event[index] <- treat_event[index] + runif(sum(index), 2.0, 4.0)
 
 dat <- data.frame(
   time = pmin(c(placebo_event, treat_event), followup),
-  status = as.integer(c(placebo_event, treat_event) <= followup),
+  event = as.integer(c(placebo_event, treat_event) <= followup),
   arm = factor(
     rep(c("Placebo", "Treatment"), each = n_per_arm),
     levels = c("Placebo", "Treatment")
   )
 )
 
-fit <- survfit(Surv(time, status) ~ arm, data = dat)
+fit <- survfit(Surv(time, event) ~ arm, data = dat)
 
 # ---- Step coordinates, evaluated on a shared time grid ---------------------
 # The shared grid means both arms have a value at every event time, so the
