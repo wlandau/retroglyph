@@ -1,0 +1,99 @@
+# Temporary: find out why Linux checks are ~30x slower on ubuntu-26.04
+# (ImageMagick 7) than on ubuntu-24.04 (ImageMagick 6). Delete when done.
+on:
+  workflow_dispatch:
+  push:
+    branches: [diagnose]
+
+name: diagnose.yaml
+
+permissions: read-all
+
+jobs:
+  diagnose:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      MAGICK_THREAD_LIMIT: 1
+      OMP_NUM_THREADS: 1
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::bench, local::.
+          needs: check
+
+      - name: System info
+        run: |
+          nproc
+          convert -version || magick -version || true
+          Rscript -e 'print(magick::magick_config()[c("version","threads","fftw","rsvg")])'
+          Rscript -e 'sessionInfo()'
+          Rscript -e 'print(extSoftVersion()); print(La_library())'
+
+      - name: Benchmark image operations
+        run: |
+          library(retroglyph)
+          image <- system.file("simulation.png", package = "retroglyph")
+          img <- magick::image_read(image)
+          print(magick::image_info(img))
+          time <- function(label, expr) {
+            t <- system.time(force(expr))
+            cat(sprintf("%-28s elapsed %8.2f  cpu %8.2f\n", label, t[["elapsed"]], t[["user.self"]] + t[["sys.self"]]))
+          }
+          time("image_read", magick::image_read(image))
+          time("image_raster", magick::image_raster(img))
+          time("image_quantize(8)", magick::image_quantize(img, max = 8, dither = FALSE))
+          time("image_morphology(open)", magick::image_morphology(img, "Open", "Disk:2"))
+          time("image_write png", magick::image_write(img, tempfile(fileext = ".png")))
+          time("image_draw", { d <- magick::image_draw(img); grDevices::dev.off() })
+          time("tesseract ocr_data", tesseract::ocr_data(image))
+          time("svd 500", svd(matrix(rnorm(250000), 500)))
+          time("full replay", {
+            agent <- retro_agent(retro_chat_replay_simulation())
+            agent$register(image)
+            agent$chat$chat("go")
+          })
+        shell: Rscript {0}
+
+      - name: Time each test file
+        run: |
+          library(testthat)
+          library(retroglyph)
+          Sys.setenv(NOT_CRAN = "true")
+          files <- list.files("tests/testthat", "^test-.*\\.R$", full.names = TRUE)
+          files <- setdiff(files, "tests/testthat/test-retro_app.R")
+          times <- vapply(files, function(file) {
+            system.time(
+              test_file(file, reporter = "silent", package = "retroglyph", load_package = "installed")
+            )[["elapsed"]]
+          }, numeric(1))
+          print(sort(round(times, 1), decreasing = TRUE))
+          cat("total:", sum(times), "\n")
+        shell: Rscript {0}
+
+      - name: Slowest tests
+        run: |
+          library(testthat)
+          library(retroglyph)
+          Sys.setenv(NOT_CRAN = "true")
+          test_dir(
+            "tests/testthat",
+            filter = "retro_tool|retro_do|retro_image",
+            reporter = SlowReporter$new(),
+            package = "retroglyph",
+            load_package = "installed",
+            stop_on_failure = FALSE
+          )
+        shell: Rscript {0}
