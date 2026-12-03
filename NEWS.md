@@ -1,4 +1,4 @@
-# retroglyph development version
+# retroglyph 0.0.10
 
 * Breaking change: the event indicator column of the reconstructed survival data (`retro_agent_class$data()` and the `data.csv` download in `retro_app()`) is now called `event` instead of `status`. It is still `1` for an event and `0` for censoring. The new name says what the column means and matches the patient-level data in `retrogroup`. Code that reads `$status` or fits `Surv(time, status)` on the reconstructed data should use `event` instead.
 * A full risk table is no longer required (#2). `retroglyph` now asks only for at least one number at risk per data series, read off the figure or supplied by the user, mixing the two freely. The numbers at risk are `(count, series, time)` readings and no shape is special-cased, so each series' total number of patients, a starting and ending sample size, or differing time points across series are all ordinary input. This needed no change to the reconstruction itself, only to the prompting and documentation that had described a risk table as mandatory.
