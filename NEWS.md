@@ -1,3 +1,7 @@
+# retroglyph development version
+
+
+
 # retroglyph 0.0.11
 
 * Fix a severe slowdown with `ImageMagick` 7 (for example on Ubuntu 26.04), where reconstructing a single figure could take hours instead of seconds. The line-width measurement in the distill and data tools thins each line to a skeleton with `magick::image_morphology()`, and asked for `iterations = -1`, meaning "until nothing changes". `ImageMagick` 6 stops as soon as the image stops changing, but `ImageMagick` 7 runs far more passes after that. The thinning now runs a fixed 50 passes, which is far more than a line needs to reach its skeleton, so results are unchanged.
