@@ -1,5 +1,16 @@
 # Changelog
 
+## retroglyph 0.0.12
+
+- The quantize tool now reduces the image to 256 colors in the `sRGB`
+  colorspace instead of `magick`’s default linear `"rgb"`. On some
+  `ImageMagick` builds, such as 6.9.13.25 on RHEL 9 (for example on
+  Posit Connect), the default turned a colored figure almost entirely
+  gray, so the blue and orange curves of `simulation.png` were lost.
+  `sRGB` is the colorspace the pixel values are stored in, so quantizing
+  there skips the conversion to linear light and back, which is the step
+  suspected of causing the problem. The tool still keeps 256 colors.
+
 ## retroglyph 0.0.11
 
 - Fix a severe slowdown with `ImageMagick` 7 (for example on Ubuntu

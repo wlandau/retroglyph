@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">retroglyph</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.11.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,10 @@
       <small>Source: <a href="https://github.com/wlandau/retroglyph/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.12" id="retroglyph-0012">retroglyph 0.0.12<a class="anchor" aria-label="anchor" href="#retroglyph-0012"></a></h2>
+<ul><li>The quantize tool now reduces the image to 256 colors in the <code>sRGB</code> colorspace instead of <code>magick</code>’s default linear <code>"rgb"</code>. On some <code>ImageMagick</code> builds, such as 6.9.13.25 on RHEL 9 (for example on Posit Connect), the default turned a colored figure almost entirely gray, so the blue and orange curves of <code>simulation.png</code> were lost. <code>sRGB</code> is the colorspace the pixel values are stored in, so quantizing there skips the conversion to linear light and back, which is the step suspected of causing the problem. The tool still keeps 256 colors.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.11" id="retroglyph-0011">retroglyph 0.0.11<a class="anchor" aria-label="anchor" href="#retroglyph-0011"></a></h2>
 <ul><li>Fix a severe slowdown with <code>ImageMagick</code> 7 (for example on Ubuntu 26.04), where reconstructing a single figure could take hours instead of seconds. The line-width measurement in the distill and data tools thins each line to a skeleton with <code><a href="https://docs.ropensci.org/magick/reference/morphology.html" class="external-link">magick::image_morphology()</a></code>, and asked for <code>iterations = -1</code>, meaning “until nothing changes”. <code>ImageMagick</code> 6 stops as soon as the image stops changing, but <code>ImageMagick</code> 7 runs far more passes after that. The thinning now runs a fixed 50 passes, which is far more than a line needs to reach its skeleton, so results are unchanged.</li>
